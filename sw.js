@@ -1,6 +1,6 @@
 // Macht die App offline nutzbar. Hier liegt nur Programmcode, nie ein Traum. Bei jeder Änderung an Dateien die Nummer erhöhen.
 const PREFIX = 'monasterium-' + self.registration.scope + '|';
-const CACHE = PREFIX + '19';
+const CACHE = PREFIX + '20';
 const DATEIEN = ['./', 'app.css', 'dna.css', 'dna.js', 'manifest.webmanifest', 'js/app.js', 'js/regeln.js', 'js/krypto.js', 'js/speicher.js', 'js/bilder.js', 'js/demo.js', 'js/import.js', 'js/mond.js', 'js/abgleich.js', 'js/buch.js',
   'fonts/inter-var.woff2', 'fonts/cormorant-500.woff2', 'fonts/cormorant-400-kursiv.woff2', 'fonts/eb-garamond-400.woff2', 'img/papier.svg', 'img/saal.webp', ...'leder abrieb brett rueckwand pfosten band vorhang behang'.split(' ').map(n => `img/${n}.webp`), ...'see treppe wald haus berge flur bruecke turm bibliothek gleise garten sterne stadt forst hof schule ufer kueche markt restaurant wohnung auto strand kirche'.split(' ').map(n => `img/tuer-${n}.webp`), 'icons/512.png', 'img/plakette.svg', 'img/beschlag.svg', 'img/beschlag-r.svg', 'img/lilie.svg', 'img/rahmen.webp', 'img/wand.webp', 'img/regal.webp', 'icons/180.png', 'icons/192.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {

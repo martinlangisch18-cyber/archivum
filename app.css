@@ -292,3 +292,11 @@ main:has(.raumzeile) .saal{height:clamp(490px,calc(100svh - 160px - env(safe-are
 @media(min-width:800px){.bibliothektitel{background-size:auto,122% auto}}
 @media(max-height:640px){.saal,.saal.voll{height:max(400px,calc(100svh - 68px - env(safe-area-inset-bottom)))}.saal .knopf.aufnahme{min-height:46px}.saal .latein{letter-spacing:.16em}}
 @media(max-height:550px){.saal h1{font-size:2.1rem}.saal .latein{top:62%}}
+.gemaeldeknopf{display:block;width:min(100%,360px);margin:34px auto 0}.gemaeldeknopf small{display:block;font-weight:400;font-size:.84rem;opacity:.8}
+.bildtipps{margin:12px 0 18px}.bildtipps>div{display:flex;align-items:center;gap:12px;min-height:76px;border-bottom:1px solid var(--y-linie)}
+.bildtipps .paar{flex:none;display:flex;align-items:center;gap:3px}.bildtipps .paar .tuerbild{width:60px}.bildtipps .paar .tuerbild:first-child{width:46px;opacity:.6}.bildtipps .paar .ico{width:14px;height:14px}
+.bildtipps .wer{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}.bildtipps .wer small{display:block;margin-top:3px}
+#gemaeldeform .zwei{position:sticky;bottom:0;padding:10px 0;background:var(--y-flaeche)}
+#meldung:empty{visibility:hidden}
+.galerie{background:linear-gradient(#2a1408a6,#190b04c4),url(img/rueckwand.webp) center/320px,#170d05}
+.galerie::before{background:url(img/wand.webp) top center/100% 100%;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}

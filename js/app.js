@@ -159,14 +159,23 @@ function palast() {
 }
 const mitKindern = (id, l = alle()) => l.filter(t => merk(t).has('m:' + id));
 
+const galerieOrte = () => motivListe('ort').map(m => ({ m, n: mitKindern(m.id).length })).filter(x => !S.raum || x.n || x.m.privat);
+// Orte, deren Name auf ein anderes Gemälde hindeutet. bildfest heißt: selbst gewählt oder schon entschieden, dann kein Vorschlag mehr.
+const bildTipps = () => galerieOrte().map(x => ({ m: x.m, neu: vorschlag(x.m.name) })).filter(x => x.neu != null && !x.m.bildfest && x.neu !== x.m.bild);
+function bildDialog() {
+  const l = bildTipps(); if (!l.length) return;
+  oeffneBlatt(h`<h2 id="blatt-titel">Passende Gemälde</h2><p class="klein">Vorgeschlagen nach dem Namen des Orts. Schalte aus, was nicht passt, dann behält der Ort sein Bild.</p><form id="gemaeldeform">
+    <div class="bildtipps">${l.map(({ m, neu }) => h`<div><span class="paar">${roh(tuer(m.bild))}${i('weiter')}${roh(tuer(neu))}</span><span class="wer">${m.name}<small class="klein">${TUEREN[neu]}</small></span><button type="button" class="schalter" role="switch" data-tu="schalte" data-m="${m.id}" data-neu="${neu}" aria-checked="true" aria-label="${m.name}: ${TUEREN[neu]} übernehmen"></button></div>`)}</div>
+    <div class="zwei"><button type="button" class="knopf leise" data-tu="blattzu">Abbrechen</button><button class="knopf">Übernehmen</button></div></form>`);
+}
 function galerie() {
-  const orte = motivListe('ort');
-  const karten = orte.map(m => ({m, n: mitKindern(m.id).length})).filter(x => !S.raum || x.n || x.m.privat);
+  const karten = galerieOrte(), tipps = bildTipps().length;
   return h`<section class="galerie">
     <h1 tabindex="-1">Galerie</h1><p>${zahl(karten.length, 'Ort', 'Orte')}</p>
     ${karten.length ? h`<div class="gemaelde">${karten.map(({m,n}) => h`<a href="${regalLink(['m:' + m.id])}">
       ${roh(tuer(m.bild))}<span class="plakette">${m.name}</span><small>${traeumeText(n)}</small></a>`)}</div>`
     : h`<p class="leer">Markiere in einem Eintrag einen Ort. Hier erscheint sein Bild mit den zugehörigen Träumen.</p><button class="knopf" data-tu="neu">Traum festhalten</button>`}
+    ${tipps ? h`<button class="knopf gemaeldeknopf" data-tu="bildtipps">Passende Gemälde vorschlagen<small>für ${zahl(tipps, 'Ort', 'Orte')}</small></button>` : ''}
     <a class="textlink mt" href="#/regal?f=ort">Orte im Regal</a>
   </section>`;
 }
@@ -647,6 +656,7 @@ function gptBlatt(t) {
 
 /* ---------- Aktionen ---------- */
 const A = {
+  bildtipps: () => bildDialog(),
   bildtipp: () => { const k = vorschlag(motiv($('#motivform').dataset.id).name); $('.bilderwahl [data-wert="' + k + '"]')?.click(); },
   zurueck: e => zurueck(e.dataset.weg), weg: e => geh(e.dataset.ziel, true), blattzu: () => blatt.close(), sperren: () => sperre(),
   mehrzeigen: e => { const y = scrollY; geh(e.dataset.ziel, true); scrollTo(0, y); },
@@ -742,13 +752,17 @@ const F = {
     const s = S, epoch = raumEpoch, schloss = await K.neuesSchloss(p); if (S !== s || !s.raum || epoch !== raumEpoch || !blatt.open) return; await sichere([{ id: 'raum', art: 'raum', schloss }]); if (epoch !== raumEpoch || S !== s || !s.raum) return; blatt.close(); blatt.innerHTML = ''; zeige(scrollY); melde('Der Raum hat jetzt ein eigenes Passwort');
   },
   async raumform(form) { const epoch = raumEpoch, s = S, p = $('#raumpw').value, eigen = raumSchloss(); if (!eigen) await versucheSchluessel(s.kopf, p); else if (!await K.schlossPasst(eigen, p)) await K.oeffne(s.kopf, p, 'code'); if (S === s && epoch === raumEpoch && !document.hidden && blatt.open && form.isConnected) { blatt.close(); blatt.innerHTML = ''; raumWechsel(true); } },
+  async gemaeldeform(f) {
+    const wahl = [...f.querySelectorAll('.schalter')].map(e => ({ m: motiv(e.dataset.m), neu: +e.dataset.neu, an: e.getAttribute('aria-checked') === 'true' })).filter(x => x.m), n = wahl.filter(x => x.an).length;
+    await sichere(wahl.map(x => ({ ...x.m, bild: x.an ? x.neu : x.m.bild, bildfest: true }))); blatt.close(); zeige(scrollY); melde(n ? `${zahl(n, 'Gemälde', 'Gemälde')} getauscht` : 'Alle Bilder bleiben');
+  },
   async motivform(f) {
     const m = S.motive.get(f.dataset.id), name = $('#m-name').value.trim(), varianten = [...new Set($('#m-var').value.split('\n').map(x => x.trim()).filter(x => R.zerlege(x).length))];
     if (!R.zerlege(name).length) return melde('Der Name braucht mindestens ein Wort.');
     const doppelt = [...S.motive.values()].find(x => x.id !== m.id && R.wort(x.name) === R.wort(name));
     if (doppelt) return melde(`${doppelt.name} gibt es schon. Du kannst beide zusammenführen.`);
     const privat = $('#m-privat').getAttribute('aria-checked') === 'true', neueRegel = name !== m.name || varianten.some(v => !m.varianten.includes(v));
-    await sichere([{ ...m, name, varianten, typ: gewaehlt(f, 'typ'), zeichen: $('#m-zeichen').value.trim(), favorit: $('#m-favorit').getAttribute('aria-checked') === 'true', privat: privat || undefined, ober: $('#m-ober').value || null, bild: +(gewaehlt(f, 'bild') ?? m.bild), ...(neueRegel && { seit: new Date().toISOString(), rueckwirkend: false }) }]);
+    await sichere([{ ...m, name, varianten, typ: gewaehlt(f, 'typ'), zeichen: $('#m-zeichen').value.trim(), favorit: $('#m-favorit').getAttribute('aria-checked') === 'true', privat: privat || undefined, ober: $('#m-ober').value || null, bild: +(gewaehlt(f, 'bild') ?? m.bild), ...(+(gewaehlt(f, 'bild') ?? m.bild) !== m.bild && { bildfest: true }), ...(neueRegel && { seit: new Date().toISOString(), rueckwirkend: false }) }]);
     if (!motiv(m.id) || (S.raum && m.privat && !privat)) { geh('#/regal', true); return umgezogen({ privat }); }
     geh(regalLink(['m:' + m.id]), true); if (neueRegel) bieteRueckwirkend(m.id); else melde('Gespeichert');
   },

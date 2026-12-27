@@ -7,13 +7,16 @@ export const szene = i => `img/tuer-${(B[i % B.length] || B[0])[1]}.webp`;
 export const tuer = i => `<span class="tuerbild"><img src="${szene(i)}" alt="" width="800" height="1000" decoding="async"></span>`;
 // Lokale Vorschläge nur anhand des Ortsnamens. Alte Bildnummern bleiben erhalten.
 const muster = [
-  [/schule|klasse|gymnasium|universität/,15], [/küche|kueche/,17], [/supermarkt|laden|edeka|rewe|markt/,18],
-  [/restaurant|gasthaus|wirtshaus|café/,19], [/wohnung|zimmer|wohnort/,20], [/elternhaus|bauernhof/,14],
-  [/auto|straße|strasse|parkplatz/,21], [/strand|meer|küste/,22], [/kirche|kloster|domplatz/,23],
-  [/stadt|dorf|zentrum/,12], [/wald|forst/,2], [/bahnhof|gleis/,9], [/bibliothek/,8], [/see|ufer/,0],
-  [/brücke/,6], [/garten/,10], [/treppe/,1], [/turm/,7], [/berg/,4], [/flur|hotel/,5], [/haus/,3]
+  [/bibliothek|bücherei/,8], [/bahn(hof|steig|hofs)|gleis|haltestelle|\bzug\b/,9], [/friedhof|kirche|kloster|\bdom(platz)?\b|kapelle/,23],
+  [/schul|klasse|gymnasium|universität|\buni\b/,15], [/küche|kueche/,17], [/markt|laden|edeka|rewe|aldi|lidl|geschäft/,18],
+  [/restaurant|gasthaus|gasthof|wirtshaus|café|cafe|kneipe/,19], [/treppe/,1], [/hotel|krankenhaus|klinik|flur|korridor/,5],
+  [/rathaus|hochhaus|altstadt|innenstadt/,12], [/wohnung|zimmer|wohnort|zuhause|zu hause|daheim/,20], [/elternhaus|bauernhof|\bhof\b|dorf/,14],
+  [/parkplatz|\bauto\b|autobahn|straße|strasse|garage/,21], [/strand|meer|küste|insel/,22], [/garten|\bpark\b|stadtpark|wiese/,10],
+  [/brücke/,6], [/forst/,13], [/wald/,2], [/ufer|fluss|bach\b/,16], [/see\b|teich|weiher/,0],
+  [/turm|schloss|ruine|^burg\b/,7], [/^berge?\b|gebirge|alpen|gipfel/,4], [/himmel|weltall|weltraum/,11],
+  [/stadt|zentrum|münchen|berlin|(burg|berg|furt|hausen|(?<!alters|kinder|pflege)heim)$/,12], [/haus|hütte/,3]
 ];
-export const vorschlag = name => muster.find(([r]) => r.test(name.toLowerCase()))?.[1];
+export const vorschlag = name => muster.find(([r]) => r.test(name.toLowerCase().trim()))?.[1];
 const I = {
   galerie: '<rect x="2" y="4" width="20" height="16" rx="1"/><circle cx="8" cy="9" r="1.5"/><path d="M3 17l5-4 3 2 5-6 6 6"/>',
   palast: '<path d="M4 21V11a8 8 0 0 1 16 0v10M9 21v-8a3 3 0 0 1 6 0v8M2.5 21h19"/>', regal: '<path d="M3 20.5h18M5 20V6h3.5v14M8.5 20V3.5H12V20M12.5 8l3.3-.9 3.4 12.6-3.3.8z"/>',

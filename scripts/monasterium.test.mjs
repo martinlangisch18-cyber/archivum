@@ -9,7 +9,8 @@ test('Bisherige Bildnummern bleiben gleich',()=>{
 test('Bildvorschläge und manuelle Auswahl',()=>{
  assert.equal(TUEREN.length,24);
  for (const [name,n] of [['Grundschule',15],['Küche',17],['Supermarkt',18],['Restaurant',19],['Alte Wohnung',20],['Wald',2]]) assert.equal(vorschlag(name),n);
- assert.equal(vorschlag('Unbekannt'),undefined);
+ for (const [name,n] of [['Bahnhof',9],['Friedhof',23],['Schulhof',15],['Bauernhof',14],['Nürnberg',12],['Hamburg',12],['Treppenhaus',1],['Krankenhaus',5],['Stadtpark',10],['Alter See',0],['Haus am Hang',3],['Parkplatz',21],['Mein Zimmer',20],['Hochhaus',12],['Berge',4],['Forsthaus',13]]) assert.equal(vorschlag(name),n,name);
+ for (const name of ['Unbekannt','Museum','Altersheim','Büro']) assert.equal(vorschlag(name),undefined,name);
  assert.ok(ico('galerie').includes('rect'));
 });
 test('Gemälde, Dekor und Icons liegen in der App',async()=>{
