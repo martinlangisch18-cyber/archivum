@@ -492,7 +492,8 @@ function sternDetail(id, l, einzeln, paare, zeitText, ober) {
 }
 
 /* ---------- Statistik ---------- */
-// Reine Zahlen zählen draußen wie auf der Startseite alles mit. Kalender und Verlauf hängen an einzelnen Nächten und zeigen nur, was hier sichtbar ist.
+// Alles zählt draußen wie auf der Startseite auch Verborgenes mit, aber nur als Zahl. Bücher und Titel im Nachtblatt kommen immer aus alle().
+const gezaehlte = () => S.raum ? alle() : [...S.traeume.values()];
 const SPANNE = { 7: '7 Tage', 30: '30 Tage', 90: '90 Tage', 365: '1 Jahr', alles: 'Alles' };
 const komma = (n, k = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k });
 const prozent = n => komma(n * 100) + ' %';
@@ -503,7 +504,7 @@ const tagText = s => { const n = T.nr(R.tag(new Date())) - T.nr(s); return n <= 
 const wertfeld = (name, wert, klein) => h`<div><dt>${name}</dt><dd>${wert}</dd>${klein ? h`<dd class="dazu">${klein}</dd>` : ''}</div>`;
 let kurven = [];
 function statistik(_, q) {
-  const heute = R.tag(new Date()), sicht = alle().map(messwert), l = S.raum ? sicht : [...S.traeume.values()].map(messwert);
+  const heute = R.tag(new Date()), l = gezaehlte().map(messwert);
   if (!l.length) return h`${kopf()}<h1 tabindex="-1">Statistik</h1><p class="leer mt">Sobald du Träume festhältst, entstehen hier Kalender, Verlauf und Kennzahlen.</p><button class="knopf mt" data-tu="neu">Traum festhalten</button>`;
   const u = T.uebersicht(l, heute), k = T.klartraeume(l, heute), mit = x => { const n = new URLSearchParams(q); for (const [a, b] of Object.entries(x)) b ? n.set(a, b) : n.delete(a); return '#/statistik?' + n; };
   // Techniken gehören zur Nacht, deshalb hier immer alle Träume
@@ -516,7 +517,7 @@ function statistik(_, q) {
       ${wertfeld('Längste Erinnerungsserie', zahl(u.serie.rekord, 'Tag', 'Tage'), u.serie.rekord > 1 ? `bis ${datumKurz(u.serie.bis)}` : '')}${wertfeld('Aktuelle Serie', zahl(u.serie.aktuell, 'Tag', 'Tage'))}
       ${wertfeld('Rekord in einer Nacht', traeumeText(u.rekord), u.rekord > 1 ? datumKurz(u.rekordTag) : '')}
     </dl>
-    ${sicht.length ? h`${kalenderTeil(sicht, q, mit)}${verlaufTeil(sicht, q, mit, heute)}` : ''}
+    ${kalenderTeil(l, q, mit)}${verlaufTeil(l, q, mit, heute)}
     <h2>Klarträume</h2>
     ${k.n ? h`<dl class="werte">${wertfeld('Klarträume insgesamt', k.n.toLocaleString('de-DE'))}${wertfeld('Letzter Klartraum', tagText(k.letzter), datumKurz(k.letzter))}
       ${wertfeld('Abstand im Schnitt', k.abstand === null ? '–' : komma(k.abstand) + ' Tage', k.abstand === null ? 'ab zwei Klartraumnächten' : 'zwischen Klartraumnächten')}${wertfeld('Pro Monat im Schnitt', komma(k.jeMonat))}
@@ -538,15 +539,15 @@ function kalenderTeil(l, q, mit) {
 }
 // Die Felder sind kleiner als eine Fingerkuppe, deshalb gilt die nächste Nacht mit Träumen. Im Blatt geht es zur Nacht davor und danach.
 function kalenderTag(e, ev) {
-  const b = T.kalender(alle().map(messwert), +e.dataset.jahr).haelften[+e.dataset.haelfte], r = e.getBoundingClientRect(), x = (ev.clientX - r.left) * 351 / r.width, y = (ev.clientY - r.top) * 351 / r.width;
+  const b = T.kalender(gezaehlte().map(messwert), +e.dataset.jahr).haelften[+e.dataset.haelfte], r = e.getBoundingClientRect(), x = (ev.clientX - r.left) * 351 / r.width, y = (ev.clientY - r.top) * 351 / r.width;
   const nah = b.tage.filter(t => t.n).map(t => [t, Math.hypot(t.x * 13 + 5.5 - x, t.y * 13 + 23.5 - y)]).sort((a, c) => a[1] - c[1])[0];
   if (nah && nah[1] < 24) nachtBlatt(nah[0].datum);
 }
 function nachtBlatt(d) {
-  const naechte = [...new Set(alle().map(datum))].sort(), x = naechte.indexOf(d), l = alle().filter(t => datum(t) === d); if (!l.length) return;
+  const naechte = [...new Set(gezaehlte().map(datum))].sort(), x = naechte.indexOf(d), l = alle().filter(t => datum(t) === d); if (x < 0) return;
   const knopf = (z, name, pfeil) => h`<button class="nackt" data-tu="nachtblatt" data-d="${z || ''}" ${z ? '' : roh('disabled')} aria-label="${name}">${i(pfeil)}</button>`;
   oeffneBlatt(h`<div class="nachtkopf">${knopf(naechte[x - 1], 'Traumnacht davor', 'zurueck')}<div><p class="klein">Nacht auf</p><h2 id="blatt-titel">${datumLang(d)}</h2></div>${knopf(naechte[x + 1], 'Traumnacht danach', 'weiter')}</div>
-    <div class="regal nachtregal">${brett(l.length === 1 ? 'Traumbuch' : 'Traumbücher', l, '')}</div><div class="zeilen mt" data-kontext="${kontext(l)}">${l.map(t => h`<a class="zeile" href="#/traum/${t.id}"><span>${titel(t)}${t.luzid === 'luzid' ? h`<small>Luzid</small>` : ''}</span>${i('weiter')}</a>`)}</div>
+    ${l.length ? h`<div class="regal nachtregal">${brett(l.length === 1 ? 'Traumbuch' : 'Traumbücher', l, '')}</div><div class="zeilen mt" data-kontext="${kontext(l)}">${l.map(t => h`<a class="zeile" href="#/traum/${t.id}"><span>${titel(t)}${t.luzid === 'luzid' ? h`<small>Luzid</small>` : ''}</span>${i('weiter')}</a>`)}</div>` : h`<p class="klein mt" style="text-align:center">Zu dieser Nacht steht hier kein Buch im Regal.</p>`}
     <button class="knopf leise mt" data-tu="blattzu">Schließen</button>`);
 }
 function verlaufTeil(l, q, mit, heute) {
