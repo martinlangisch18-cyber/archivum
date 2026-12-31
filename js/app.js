@@ -104,7 +104,7 @@ const regalLink = (p, o) => '#/regal?' + new URLSearchParams({ ...(p.length && {
 
 /* ---------- Wege ---------- */
 const BRAUN = ['#4b2a18', '#5d3118', '#35231a', '#6f431f']; // ohne eigenen Ort auf dem Brett
-const NAV = [['palast', 'Palast', '#/'], ['galerie', 'Galerie', '#/galerie'], ['regal', 'Regal', '#/regal'], ['muster', 'Muster', '#/muster'], ['suche', 'Suche', '#/suche']];
+const NAV = [['palast', 'Palast', '#/'], ['galerie', 'Galerie', '#/galerie'], ['regal', 'Regal', '#/regal'], ['statistik', 'Statistik', '#/statistik'], ['suche', 'Suche', '#/suche']];
 const rollstand = new Map();
 let jetzt = '';
 function geh(hash, ersetze) {
@@ -123,7 +123,7 @@ function zeige(rolle) {
   const stand = rolle === undefined ? rollstand.get(location.hash) : null;
   jetzt = location.hash; lese?.zu(); lese = null; kontexte.clear();
   document.body.className = seite === 'neu' || seite === 'schreiben' ? 'schreibt' : '';
-  const bereich = { '': 'palast', galerie: 'galerie', regal: 'regal', traum: 'regal', details: 'regal', motiv: 'regal', muster: 'muster', pruefen: 'muster', statistik: 'palast', suche: 'suche' }[seite];
+  const bereich = { '': 'palast', galerie: 'galerie', regal: 'regal', traum: 'regal', details: 'regal', motiv: 'regal', muster: 'palast', pruefen: 'palast', statistik: 'statistik', suche: 'suche' }[seite];
   nav.innerHTML = teil(NAV.map(([id, name, ziel]) => h`<a href="${ziel}" ${bereich === id ? roh('aria-current="page"') : ''}>${i(id)}${name}</a>`));
   const inhalt = bau(rest, q);
   if (inhalt) setze(inhalt);
@@ -155,7 +155,7 @@ function palast() {
     ${alle().length ? '' : S.raum ? h`<h2>Noch leer</h2><p class="klein">Was du hier schreibst, bleibt hier. Vorhandene Träume holst du über „Details“ und „In den verborgenen Raum“.</p>` : h`<h2>Der erste Eintrag</h2><p class="klein">Drei Stichwörter genügen. Danach wählst du daraus Orte, Personen und Handlungen, und jedes davon beschriftet ein eigenes Regalbrett.</p><a class="textlink" href="#/import">Träume aus einer anderen App übernehmen</a>`}
     ${paare.length ? h`<h2>Oft zusammen</h2><div class="regal">${paare.map(([k]) => { const p = k.split('|').map(x => 'm:' + x); return brett(p.map(kName).join(' + '), alle().filter(t => p.every(x => R.bestaetigt(t).includes(x.slice(2)))), regalLink(p), p); })}</div>` : ''}
     <a class="zeile" href="#/galerie"><span>Galerie<small>Orte und ihre Traumbücher</small></span>${i('galerie')}</a>
-    ${gesamt() ? h`<a class="zeile" href="#/statistik"><span>Statistik<small>Traumkalender, Verlauf und Klarträume</small></span>${i('statistik')}</a>` : ''}
+    ${gesamt() ? h`<a class="zeile" href="#/muster"><span>Muster<small>Was in deinen Träumen zusammen auftaucht</small></span>${i('muster')}</a>` : ''}
     ${alle().length ? h`<h2>Weitere Räume</h2><div class="zeilen">${['person', 'handlung', 'symbol'].map(t => h`<a class="zeile" href="#/regal?f=${t}"><span>${TYPEN[t][1]}</span><span class="n klein">${motivListe(t).length}</span>${i('weiter')}</a>`)}
       <a class="zeile" href="${regalLink(['k:luzid'])}"><span>Klarträume</span><span class="n klein">${alle().filter(t => t.luzid === 'luzid').length}</span>${i('weiter')}</a></div>` : ''}
     ${istAbend ? '' : zeichen}
@@ -471,7 +471,7 @@ function muster(_, q) {
     ${stern.map(([id, k], x) => { const [cx, cy] = PLATZ[x], r = 6 + 15 * Math.sqrt(k / max), name = S.motive.get(id).name; return h`<a href="${mit({ s: wahl === id ? '' : id })}" data-ersetze class="${wahl && wahl !== id && !n(wahl, id) ? 'matt' : ''}" aria-label="${name}, ${traeumeText(k)}"><circle class="ziel" cx="${cx}" cy="${cy}" r="30" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${r * 1.9}" fill="${wahl === id ? '#F3D6AC' : '#ADBEF6'}" opacity=".12"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${wahl === id ? '#F3D6AC' : '#F4EEE4'}"/><text x="${cx}" y="${cy + r + 19}">${name.length > 17 ? name.slice(0, 16) + '…' : name}</text><text class="z" x="${cx}" y="${cy + r + 35}">${wahl && wahl !== id ? (n(wahl, id) ? n(wahl, id) + ' gemeinsam' : '') : k}</text></a>`; })}</svg>`;
   else bild = h`<div class="zeilen mt">${rang.map(([id, k]) => h`<a class="zeile" href="${mit({ s: id, a: 'liste' })}" data-ersetze><span>${S.motive.get(id).name}<small>${TYPEN[S.motive.get(id).typ][0]}</small></span><b>${k} von ${l.length}</b></a>`)}</div>
     ${paare.size ? h`<h2>Gemeinsam</h2><div class="zeilen">${[...paare].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => { const [a, b] = k.split('|'); return h`<a class="zeile" href="${regalLink(['m:' + a, 'm:' + b])}"><span>${S.motive.get(a).name} + ${S.motive.get(b).name}</span><b>${v} von ${l.length}</b></a>`; })}</div>` : ''}`;
-  return h`<h1 tabindex="-1">Muster</h1><p class="klein" style="margin-top:6px">${traeumeText(l.length)}, ${zeitText}</p>
+  return h`${kopf()}<h1 tabindex="-1">Muster</h1><p class="klein" style="margin-top:6px">${traeumeText(l.length)}, ${zeitText}</p>
     <div class="segment mt" role="group" aria-label="Zeitraum">${Object.entries(ZEITRAUM).map(([k, v]) => h`<button data-tu="weg" data-ziel="${mit({ z: k })}" aria-pressed="${z === k}">${v}</button>`)}</div>
     <div class="reihe" style="margin-top:12px"><button class="chip" data-tu="weg" data-ziel="${mit({ a: art === 'sterne' ? 'liste' : '' })}">${art === 'sterne' ? 'Als Liste' : 'Als Sterne'}</button>${[...S.motive.values()].some(m => m.ober) ? h`<button class="chip" data-tu="weg" data-ziel="${mit({ b: ober ? '' : '1', s: '' })}" aria-pressed="${ober}">Oberbegriffe bündeln</button>` : ''}</div>
     ${wahl && art === 'liste' ? sternDetail(wahl, l, einzeln, paare, zeitText, ober) : ''}${bild}${wahl && art !== 'liste' ? sternDetail(wahl, l, einzeln, paare, zeitText, ober) : ''}
@@ -505,11 +505,11 @@ const wertfeld = (name, wert, klein) => h`<div><dt>${name}</dt><dd>${wert}</dd>$
 let kurven = [];
 function statistik(_, q) {
   const heute = R.tag(new Date()), l = gezaehlte().map(messwert);
-  if (!l.length) return h`${kopf()}<h1 tabindex="-1">Statistik</h1><p class="leer mt">Sobald du Träume festhältst, entstehen hier Kalender, Verlauf und Kennzahlen.</p><button class="knopf mt" data-tu="neu">Traum festhalten</button>`;
+  if (!l.length) return h`<h1 tabindex="-1">Statistik</h1><p class="leer mt">Sobald du Träume festhältst, entstehen hier Kalender, Verlauf und Kennzahlen.</p><button class="knopf mt" data-tu="neu">Traum festhalten</button>`;
   const u = T.uebersicht(l, heute), k = T.klartraeume(l, heute), mit = x => { const n = new URLSearchParams(q); for (const [a, b] of Object.entries(x)) b ? n.set(a, b) : n.delete(a); return '#/statistik?' + n; };
   // Techniken gehören zur Nacht, deshalb hier immer alle Träume
   const tech = T.techniken([...S.naechte.values()], [...S.traeume.values()].map(messwert), TECHNIKEN, heute), max = Math.max(1, ...k.monate.map(m => m.n));
-  return h`${kopf()}<div class="statistik"><header><h1 tabindex="-1">Statistik</h1><p class="grosszahl"><b>${u.traeume.toLocaleString('de-DE')}</b><span>${u.traeume === 1 ? 'dokumentierter Traum' : 'dokumentierte Träume'}</span></p></header>
+  return h`<div class="statistik"><header><h1 tabindex="-1">Statistik</h1><p class="grosszahl"><b>${u.traeume.toLocaleString('de-DE')}</b><span>${u.traeume === 1 ? 'dokumentierter Traum' : 'dokumentierte Träume'}</span></p></header>
     <dl class="werte">
       ${wertfeld('Nächte mit Erinnerung', u.naechte.toLocaleString('de-DE'))}${wertfeld('Träume pro Erinnerungsnacht', komma(u.jeNacht, 2))}
       ${wertfeld('Klarträume', u.luzid.toLocaleString('de-DE'))}${wertfeld('Klartraumquote', prozent(u.quote))}
