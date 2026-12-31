@@ -136,6 +136,8 @@ const kopf = (weg, rechts) => h`<div class="kopf"><button class="nackt" data-tu=
 const auswahl = (name, werte, ist, klasse = '') => h`<div class="segment ${klasse}" role="group" data-name="${name}">${Object.entries(werte).map(([k, v]) => h`<button type="button" data-tu="waehle" data-wert="${k}" aria-pressed="${String(ist) === k}">${v}</button>`)}</div>`;
 
 /* ---------- Palast ---------- */
+// Auf der Startseite zählen draußen auch die verborgenen Träume mit, nur als Zahl. Im Raum zählt nur der Raum.
+const gesamt = () => S.raum ? alle().length : S.traeume.size;
 function palast() {
   const z = R.zaehle(alle(), S.motive, false, meistDrin()), offen = offene().length;
   const abend = motivListe().filter(m => m.favorit && m.zeichen), std = new Date().getHours(), istAbend = std >= 18 || std < 4;
@@ -143,8 +145,8 @@ function palast() {
   const zeichen = abend.length ? h`<h2>Für heute Abend</h2><div class="stapel">${abend.map(m => h`<a href="${regalLink(['m:' + m.id])}"><p class="zeichen">${m.zeichen}</p><p class="klein">${m.name}</p></a>`)}</div>` : '';
   
   return h`<header class="saal ${alle().length ? 'voll' : ''}"><img src="img/saal.webp" alt="" width="1440" height="1800"><span class="vorhang"></span><span class="vorhang rechts"></span><div class="oben"><button class="nackt" data-tu="sperren" aria-label="Sperren">${i('schloss')}</button><a class="nackt" href="#/mehr" aria-label="Einstellungen und Sicherung">${i('mehr')}</a></div>
-    <h1 tabindex="-1" ${S.raum ? '' : roh('id="palasttitel"')}>${S.raum ? 'Verborgener Raum' : 'Archivum'}</h1><p class="latein">Bibliotheca Somniorum</p><button class="journal" data-tu="neu" aria-label="Ins offene Buch schreiben"></button><p class="unter klein">${alle().length ? traeumeText(alle().length) + (S.raum ? ', nur hier sichtbar' : ' im Regal') : 'Noch sind die Regale leer.'}</p><button class="knopf aufnahme" data-tu="neu">Traum festhalten</button></header>
-    ${alle().length ? h`<div class="regal neueste">${brett('Neueste', alle(), '#/regal?o=zeit', [], 12, true)}</div>${alle().slice(0, 12).some(unfertig) ? h`<p class="klein federhinweis">${i('feder')}Noch nicht fertig, öffnet sich direkt zum Weiterschreiben</p>` : ''}` : ''}
+    <h1 tabindex="-1" ${S.raum ? '' : roh('id="palasttitel"')}>${S.raum ? 'Verborgener Raum' : 'Archivum'}</h1><p class="latein">Bibliotheca Somniorum</p><button class="journal" data-tu="neu" aria-label="Ins offene Buch schreiben"></button><p class="unter klein">${gesamt() ? traeumeText(gesamt()) + (S.raum ? ', nur hier sichtbar' : ' im Regal') : 'Noch sind die Regale leer.'}</p><button class="knopf aufnahme" data-tu="neu">Traum festhalten</button></header>
+    ${alle().length ? h`<div class="regal neueste">${brett('Neueste', alle(), '#/regal?o=zeit', [], 12, true, gesamt())}</div>${alle().slice(0, 12).some(unfertig) ? h`<p class="klein federhinweis">${i('feder')}Noch nicht fertig, öffnet sich direkt zum Weiterschreiben</p>` : ''}` : ''}
     ${offen ? h`<a class="zeile" href="#/pruefen"><span>${zahl(offen, 'Fundstelle wartet', 'Fundstellen warten')}<small>Bestätigen, dann wandern die Träume in ihre Regale</small></span>${i('weiter')}</a>` : ''}
     ${ab?.fehler && !AB_STILL.includes(ab.fehler) ? h`<a class="zeile" href="#/abgleich"><span>Der Abgleich braucht dich<small>${abStatus()}</small></span>${i('weiter')}</a>` : ''}
     ${sicherungFaellig() ? h`<a class="zeile" href="#/mehr"><span>Sicherung anlegen<small>${ab ? 'Der Abgleich ersetzt keine Sicherung' : 'Deine Träume liegen nur auf diesem Gerät'}</small></span>${i('weiter')}</a>` : ''}
@@ -189,10 +191,10 @@ function buch(t, ohne, direkt) {
   const b = 44 + Math.min(18, Math.round(t.text.length / 45)), hoch = 122 + (nr * 7) % 34;
   return h`<a class="buch ${t.luzid === 'luzid' ? 'luzid' : ''}" href="${direkt && unfertig(t) ? `#/schreiben/${t.id}?mehr=1` : '#/traum/' + t.id}" style="--b:${b}px;--h:${hoch}px;--leder:${ort ? LEDER[ort.pos % LEDER.length] : BRAUN[nr % BRAUN.length]}" aria-label="${titel(t, ohne)}, ${datumKurz(d)}${t.luzid === 'luzid' ? ', luzid' : ''}${direkt && unfertig(t) ? ', weiterschreiben' : ''}">${direkt && unfertig(t) ? i('feder') : ''}<i>${titel(t, ohne)}</i><small>${d.slice(8)}.${d.slice(5, 7)}.<br>${d.slice(0, 4)}</small></a>`;
 }
-function brett(name, l, ziel, ohne = [], max = 24, direkt = false) {
-  const schild = h`<span class="schild">${name}<span class="n">${l.length.toLocaleString('de-DE')}</span>${ziel ? i('weiter') : ''}</span>`;
+function brett(name, l, ziel, ohne = [], max = 24, direkt = false, n = l.length) {
+  const schild = h`<span class="schild">${name}<span class="n">${n.toLocaleString('de-DE')}</span>${ziel ? i('weiter') : ''}</span>`;
   return h`<section class="fach" data-kontext="${kontext(l)}"><div class="buecher">${l.slice(0, max).map(t => buch(t, ohne, direkt))}${l.length > max && ziel ? h`<a class="buch mehr" href="${ziel}" style="--h:130px" aria-label="Alle ${l.length} auf diesem Brett">+${l.length - max}</a>` : ''}</div>
-    ${ziel ? h`<a class="brett" href="${ziel}" aria-label="Brett ${name} öffnen, ${traeumeText(l.length)}">${schild}</a>` : h`<div class="brett">${schild}</div>`}</section>`;
+    ${ziel ? h`<a class="brett" href="${ziel}" aria-label="Brett ${name} öffnen, ${traeumeText(n)}">${schild}</a>` : h`<div class="brett">${schild}</div>`}</section>`;
 }
 function regal(_, q) {
   const pfad = (q.get('p') || '').split(',').filter(k => k && kGibt(k)), o = q.get('o') || 'z', f = q.get('f') || '', monat = q.get('z') || '', bis = +q.get('n') || 10;
