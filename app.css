@@ -300,3 +300,44 @@ main:has(.raumzeile) .saal{height:clamp(490px,calc(100svh - 160px - env(safe-are
 #meldung:empty{visibility:hidden}
 .galerie{background:linear-gradient(#2a1408a6,#190b04c4),url(img/rueckwand.webp) center/320px,#170d05}
 .galerie::before{background:url(img/wand.webp) top center/100% 100%;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+
+/* Statistikraum */
+.statistik header{text-align:center}
+.grosszahl{margin-top:10px;padding-top:46px;background:url(img/lilie.svg) 50% 4px/30px 36px no-repeat}
+.grosszahl b{display:block;font:500 clamp(4.6rem,24vw,6.4rem)/.9 var(--y-schrift-gross);font-variant-numeric:lining-nums;color:#f7dca9}
+.grosszahl span{display:block;margin-top:8px;font:italic 1.2rem var(--y-schrift-gross);color:var(--y-champagner)}
+.werte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;margin:26px 0 0;border-bottom:1px solid var(--y-linie)}
+.werte>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;padding:13px 0 14px;border-top:1px solid var(--y-linie)}
+.werte>div:last-child:nth-child(odd){grid-column:1/-1}
+.werte dt{font-size:.88rem;line-height:1.35;color:var(--y-text-2);align-self:end}
+.werte dd{margin:0;padding-top:4px;font:500 1.72rem/1.1 var(--y-schrift-gross);font-variant-numeric:lining-nums;color:var(--y-text)}
+.werte .dazu{padding-top:3px;font:.82rem/1.35 var(--y-schrift);color:var(--y-text-2)}
+h2+.werte{margin-top:0}
+.fussnote{margin-top:12px}
+.kalender{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 18px;margin:14px 0 12px}
+.kalender svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+.kalender text{font:500 10px var(--y-schrift);fill:var(--y-text-2)}
+.kalender rect,.legende i{fill:#38271b;background:#38271b}
+.kalender .n1,.legende .n1{fill:#8c5a2c;background:#8c5a2c}.kalender .n2,.legende .n2{fill:#cf9a42;background:#cf9a42}.kalender .n3,.legende .n3{fill:#f8e6bd;background:#f8e6bd}
+.kalender path,.legende path{fill:#ffd873;stroke:#1d0f06;stroke-width:1.8;paint-order:stroke;stroke-linejoin:round}
+.legende{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px}.legende span{display:inline-flex;align-items:center;gap:6px}.legende i{width:12px;height:12px;border-radius:2px}.legende svg{width:16px;height:16px}
+.statistik .rollen a[aria-current]{border-color:var(--y-champagner);color:var(--y-champagner)}
+.spannen button{padding-inline:3px;white-space:nowrap}
+@media(max-width:359px){.spannen button{font-size:.8rem}}
+.kurve{margin:26px 0 0}
+.kurve figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:.94rem}
+.kurve output{font-weight:600;font-variant-numeric:tabular-nums}
+.kurve svg{display:block;width:100%;height:auto;margin:8px 0 4px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.kurve .grund{stroke:var(--y-linie);stroke-width:1;fill:none}
+.kurve circle{fill:#a2703a}
+.kurve .linie{fill:none;stroke:#f1ce90;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.kurve .faden path{stroke:#d7c3a9;stroke-width:1}.kurve .faden circle{fill:#fff1d9;stroke:#100b08;stroke-width:2}
+.faden[hidden]{display:none}
+.achse{display:flex;justify-content:space-between;gap:8px;font-size:.78rem}
+.monate{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:168px}
+.monate div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.monate b{font-weight:500;font-size:.84rem;font-variant-numeric:tabular-nums}
+.monate i{width:min(100%,24px);height:calc(118px * var(--a));margin-top:4px;border-radius:4px 4px 0 0;background:#cf9a42}
+.monate span{align-self:stretch;border-top:1px solid var(--y-linie);padding-top:5px;text-align:center;font-size:.72rem;color:var(--y-text-2)}
+.nachtkopf{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:center}.nachtkopf h2{margin:0;font-size:1.4rem}.nachtkopf button:disabled{opacity:.25}
+.regal.nachtregal{margin-top:16px;padding-top:0}.regal.nachtregal::before{display:none}

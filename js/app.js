@@ -6,6 +6,7 @@ import { demo } from './demo.js';
 import * as I from './import.js';
 import * as G from './abgleich.js';
 import { PHASEN, phase, mondbild } from './mond.js';
+import * as T from './statistik.js';
 import { buch as bucheOeffnen } from './buch.js';
 
 /* ---------- Kleine Helfer ---------- */
@@ -118,11 +119,11 @@ function zeige(rolle) {
   if (!S) return;
   if (ed && !location.hash.startsWith('#/schreiben/' + ed.t.id)) schliesseEntwurf();
   const [weg, frage] = (location.hash.slice(2) || '').split('?'), [seite = '', ...rest] = weg.split('/'), q = new URLSearchParams(frage);
-  const bau = { '': palast, galerie, regal, muster, suche, traum: buchSeite, details: traumSeite, neu: editor, schreiben: editor, motiv: motivSeite, pruefen, nacht: nachtSeite, mehr, import: importSeite, abgleich: abgleichSeite }[seite] || palast;
+  const bau = { '': palast, galerie, regal, muster, suche, statistik, traum: buchSeite, details: traumSeite, neu: editor, schreiben: editor, motiv: motivSeite, pruefen, nacht: nachtSeite, mehr, import: importSeite, abgleich: abgleichSeite }[seite] || palast;
   const stand = rolle === undefined ? rollstand.get(location.hash) : null;
   jetzt = location.hash; lese?.zu(); lese = null; kontexte.clear();
   document.body.className = seite === 'neu' || seite === 'schreiben' ? 'schreibt' : '';
-  const bereich = { '': 'palast', galerie: 'galerie', regal: 'regal', traum: 'regal', details: 'regal', motiv: 'regal', muster: 'muster', pruefen: 'muster', suche: 'suche' }[seite];
+  const bereich = { '': 'palast', galerie: 'galerie', regal: 'regal', traum: 'regal', details: 'regal', motiv: 'regal', muster: 'muster', pruefen: 'muster', statistik: 'palast', suche: 'suche' }[seite];
   nav.innerHTML = teil(NAV.map(([id, name, ziel]) => h`<a href="${ziel}" ${bereich === id ? roh('aria-current="page"') : ''}>${i(id)}${name}</a>`));
   const inhalt = bau(rest, q);
   if (inhalt) setze(inhalt);
@@ -154,6 +155,7 @@ function palast() {
     ${alle().length ? '' : S.raum ? h`<h2>Noch leer</h2><p class="klein">Was du hier schreibst, bleibt hier. Vorhandene Träume holst du über „Details“ und „In den verborgenen Raum“.</p>` : h`<h2>Der erste Eintrag</h2><p class="klein">Drei Stichwörter genügen. Danach wählst du daraus Orte, Personen und Handlungen, und jedes davon beschriftet ein eigenes Regalbrett.</p><a class="textlink" href="#/import">Träume aus einer anderen App übernehmen</a>`}
     ${paare.length ? h`<h2>Oft zusammen</h2><div class="regal">${paare.map(([k]) => { const p = k.split('|').map(x => 'm:' + x); return brett(p.map(kName).join(' + '), alle().filter(t => p.every(x => R.bestaetigt(t).includes(x.slice(2)))), regalLink(p), p); })}</div>` : ''}
     <a class="zeile" href="#/galerie"><span>Galerie<small>Orte und ihre Traumbücher</small></span>${i('galerie')}</a>
+    ${gesamt() ? h`<a class="zeile" href="#/statistik"><span>Statistik<small>Traumkalender, Verlauf und Klarträume</small></span>${i('statistik')}</a>` : ''}
     ${alle().length ? h`<h2>Weitere Räume</h2><div class="zeilen">${['person', 'handlung', 'symbol'].map(t => h`<a class="zeile" href="#/regal?f=${t}"><span>${TYPEN[t][1]}</span><span class="n klein">${motivListe(t).length}</span>${i('weiter')}</a>`)}
       <a class="zeile" href="${regalLink(['k:luzid'])}"><span>Klarträume</span><span class="n klein">${alle().filter(t => t.luzid === 'luzid').length}</span>${i('weiter')}</a></div>` : ''}
     ${istAbend ? '' : zeichen}
@@ -489,6 +491,96 @@ function sternDetail(id, l, einzeln, paare, zeitText, ober) {
     <h3>Fundstellen</h3><div class="zeilen">${hier.slice(0, 4).map(t => eintrag(t, stelleVon(t, R.kinder(id, S.motive)), ['m:' + id]))}</div><a class="textlink" href="${regalLink(['m:' + id])}">Alle im Regal ansehen</a>`;
 }
 
+/* ---------- Statistik ---------- */
+// Reine Zahlen zählen draußen wie auf der Startseite alles mit. Kalender und Verlauf hängen an einzelnen Nächten und zeigen nur, was hier sichtbar ist.
+const SPANNE = { 7: '7 Tage', 30: '30 Tage', 90: '90 Tage', 365: '1 Jahr', alles: 'Alles' };
+const komma = (n, k = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k });
+const prozent = n => komma(n * 100) + ' %';
+const LINIEN = { traeume: ['Träume', 'Träume pro Tag', 2], luzid: ['Klarträume', 'Klarträume pro Tag', 2], woerter: ['Wörter', 'Wörter je Traum', 0], klarheit: ['Klarheit', 'Klarheit der Erinnerung, 1 bis 5', 1, 1, 5], kontrolle: ['Kontrolle', 'Kontrolle im Klartraum, 1 bis 10', 1, 1, 10] };
+const messwert = t => ({ datum: datum(t), luzid: t.luzid, klarheit: t.klarheit, kontrolle: t.kontrolle, woerter: tokens(t).length });
+const monatText = (s, lang) => alsTag(s.slice(0, 7) + '-15').toLocaleDateString('de-DE', lang ? { month: 'long', year: 'numeric' } : { month: 'short' }).replace('.', '');
+const tagText = s => { const n = T.nr(R.tag(new Date())) - T.nr(s); return n <= 0 ? 'heute' : n === 1 ? 'gestern' : 'vor ' + n + ' Tagen'; };
+const wertfeld = (name, wert, klein) => h`<div><dt>${name}</dt><dd>${wert}</dd>${klein ? h`<dd class="dazu">${klein}</dd>` : ''}</div>`;
+let kurven = [];
+function statistik(_, q) {
+  const heute = R.tag(new Date()), sicht = alle().map(messwert), l = S.raum ? sicht : [...S.traeume.values()].map(messwert);
+  if (!l.length) return h`${kopf()}<h1 tabindex="-1">Statistik</h1><p class="leer mt">Sobald du Träume festhältst, entstehen hier Kalender, Verlauf und Kennzahlen.</p><button class="knopf mt" data-tu="neu">Traum festhalten</button>`;
+  const u = T.uebersicht(l, heute), k = T.klartraeume(l, heute), mit = x => { const n = new URLSearchParams(q); for (const [a, b] of Object.entries(x)) b ? n.set(a, b) : n.delete(a); return '#/statistik?' + n; };
+  // Techniken gehören zur Nacht, deshalb hier immer alle Träume
+  const tech = T.techniken([...S.naechte.values()], [...S.traeume.values()].map(messwert), TECHNIKEN, heute), max = Math.max(1, ...k.monate.map(m => m.n));
+  return h`${kopf()}<div class="statistik"><header><h1 tabindex="-1">Statistik</h1><p class="grosszahl"><b>${u.traeume.toLocaleString('de-DE')}</b><span>${u.traeume === 1 ? 'dokumentierter Traum' : 'dokumentierte Träume'}</span></p></header>
+    <dl class="werte">
+      ${wertfeld('Nächte mit Erinnerung', u.naechte.toLocaleString('de-DE'))}${wertfeld('Träume pro Erinnerungsnacht', komma(u.jeNacht, 2))}
+      ${wertfeld('Klarträume', u.luzid.toLocaleString('de-DE'))}${wertfeld('Klartraumquote', prozent(u.quote))}
+      ${wertfeld('Geschriebene Wörter', u.woerter.toLocaleString('de-DE'))}${wertfeld('Entspricht Buchseiten', u.seiten.toLocaleString('de-DE'), `bei ${T.SEITE} Wörtern je Seite`)}
+      ${wertfeld('Längste Erinnerungsserie', zahl(u.serie.rekord, 'Tag', 'Tage'), u.serie.rekord > 1 ? `bis ${datumKurz(u.serie.bis)}` : '')}${wertfeld('Aktuelle Serie', zahl(u.serie.aktuell, 'Tag', 'Tage'))}
+      ${wertfeld('Rekord in einer Nacht', traeumeText(u.rekord), u.rekord > 1 ? datumKurz(u.rekordTag) : '')}
+    </dl>
+    ${sicht.length ? h`${kalenderTeil(sicht, q, mit)}${verlaufTeil(sicht, q, mit, heute)}` : ''}
+    <h2>Klarträume</h2>
+    ${k.n ? h`<dl class="werte">${wertfeld('Klarträume insgesamt', k.n.toLocaleString('de-DE'))}${wertfeld('Letzter Klartraum', tagText(k.letzter), datumKurz(k.letzter))}
+      ${wertfeld('Abstand im Schnitt', k.abstand === null ? '–' : komma(k.abstand) + ' Tage', k.abstand === null ? 'ab zwei Klartraumnächten' : 'zwischen Klartraumnächten')}${wertfeld('Pro Monat im Schnitt', komma(k.jeMonat))}
+      ${wertfeld('Kontrolle im Schnitt', k.kontrolle === null ? '–' : komma(k.kontrolle) + ' von 10', k.kontrolleN ? `aus ${zahl(k.kontrolleN, 'Klartraum', 'Klarträumen')} mit Angabe` : 'noch keine Angabe')}${wertfeld('Nächte mit mehreren', k.mehrfach.toLocaleString('de-DE'))}
+      ${wertfeld('Mit Traumverdacht', prozent(k.verdacht))}${wertfeld('Verschwommen luzid', prozent(k.verschwommen))}</dl>
+    ${k.offen ? h`<p class="klein fussnote">Anteile an allen Träumen. Bei ${k.offen.toLocaleString('de-DE')} fehlt die Angabe zur Luzidität.</p>` : ''}
+    <h3>Klarträume pro Monat</h3><div class="monate" role="img" aria-label="${k.monate.map(m => monatText(m.monat, true) + ': ' + m.n).join(', ')}">${k.monate.map(m => h`<div class="${m.n ? '' : 'null'}"><b>${m.n || ''}</b><i style="--a:${(m.n / max).toFixed(3)}"></i><span>${monatText(m.monat)}</span></div>`)}</div>` : h`<p class="klein">Noch kein Traum ist als luzid markiert.</p>`}
+    <h3>Erfolgsquote je Technik</h3>${tech.some(t => t.n) ? h`<div class="zeilen">${tech.map(t => h`<div class="zeile"><span>${t.name}<small>${t.n ? `${t.erfolg} von ${zahl(t.n, 'Nacht', 'Nächten')} mit Klartraum` : 'Noch kein Versuch eingetragen'}</small></span><b>${t.n ? prozent(t.erfolg / t.n) : '–'}</b></div>`)}</div>${tech.some(t => t.n && t.n < 10) ? h`<p class="klein fussnote">Unter zehn Nächten schwankt die Quote noch stark.</p>` : ''}` : h`<p class="klein">Trage Versuche unter „Diese Nacht“ auf der Startseite ein. Dann siehst du hier, wie oft sie gelingen.</p>`}
+  </div>`;
+}
+const STERN = 'M0-4.6L1.3-1.5 4.6-1.3 2-.1 2.9 3.6 0 1.7-2.9 3.6-2-.1-4.6-1.3-1.3-1.5Z';
+function kalenderTeil(l, q, mit) {
+  const jahre = [...new Set(l.map(e => +e.datum.slice(0, 4)))].sort((a, b) => b - a), jahr = jahre.includes(+q.get('j')) ? +q.get('j') : jahre[0], k = T.kalender(l, jahr), n = [...k.tage.values()].reduce((a, t) => a + t.n, 0);
+  return h`<h2>Traumkalender</h2>${jahre.length > 1 ? h`<div class="rollen">${jahre.map(j => h`<a class="chip" href="${mit({ j })}" data-ersetze ${j === jahr ? roh('aria-current="true"') : ''}>${j}</a>`)}</div>` : ''}
+    <p class="klein">${jahr}: ${traeumeText(n)} in ${zahl(k.tage.size, 'Nacht', 'Nächten')}</p>
+    <div class="kalender">${k.haelften.map((b, x) => h`<svg viewBox="0 0 351 110" data-tu="kaltag" data-jahr="${jahr}" data-haelfte="${x}" role="img" aria-label="${x ? 'Juli bis Dezember' : 'Januar bis Juni'} ${jahr}">${b.monate.map(m => h`<text x="${m.x * 13}" y="10">${monatText(`2026-${String(m.m + 1).padStart(2, '0')}`)}</text>`)}${b.tage.map(t => h`<rect class="${'n' + Math.min(3, t.n)}" x="${t.x * 13}" y="${t.y * 13 + 18}" width="11" height="11" rx="2"/>`)}${b.tage.filter(t => t.luzid).map(t => h`<path d="${STERN}" transform="translate(${t.x * 13 + 5.5} ${t.y * 13 + 23.7})"/>`)}</svg>`)}</div>
+    <p class="legende klein"><span><i></i>keiner</span><span><i class="n1"></i>1 Traum</span><span><i class="n2"></i>2</span><span><i class="n3"></i>3 und mehr</span><span><svg viewBox="-6 -6 12 12" aria-hidden="true"><path d="${STERN}"/></svg>Klartraum</span></p>
+    <p class="klein">Tippe auf eine Nacht, um ihre Traumbücher zu öffnen.</p>`;
+}
+// Die Felder sind kleiner als eine Fingerkuppe, deshalb gilt die nächste Nacht mit Träumen. Im Blatt geht es zur Nacht davor und danach.
+function kalenderTag(e, ev) {
+  const b = T.kalender(alle().map(messwert), +e.dataset.jahr).haelften[+e.dataset.haelfte], r = e.getBoundingClientRect(), x = (ev.clientX - r.left) * 351 / r.width, y = (ev.clientY - r.top) * 351 / r.width;
+  const nah = b.tage.filter(t => t.n).map(t => [t, Math.hypot(t.x * 13 + 5.5 - x, t.y * 13 + 23.5 - y)]).sort((a, c) => a[1] - c[1])[0];
+  if (nah && nah[1] < 24) nachtBlatt(nah[0].datum);
+}
+function nachtBlatt(d) {
+  const naechte = [...new Set(alle().map(datum))].sort(), x = naechte.indexOf(d), l = alle().filter(t => datum(t) === d); if (!l.length) return;
+  const knopf = (z, name, pfeil) => h`<button class="nackt" data-tu="nachtblatt" data-d="${z || ''}" ${z ? '' : roh('disabled')} aria-label="${name}">${i(pfeil)}</button>`;
+  oeffneBlatt(h`<div class="nachtkopf">${knopf(naechte[x - 1], 'Traumnacht davor', 'zurueck')}<div><p class="klein">Nacht auf</p><h2 id="blatt-titel">${datumLang(d)}</h2></div>${knopf(naechte[x + 1], 'Traumnacht danach', 'weiter')}</div>
+    <div class="regal nachtregal">${brett(l.length === 1 ? 'Traumbuch' : 'Traumbücher', l, '')}</div><div class="zeilen mt" data-kontext="${kontext(l)}">${l.map(t => h`<a class="zeile" href="#/traum/${t.id}"><span>${titel(t)}${t.luzid === 'luzid' ? h`<small>Luzid</small>` : ''}</span>${i('weiter')}</a>`)}</div>
+    <button class="knopf leise mt" data-tu="blattzu">Schließen</button>`);
+}
+function verlaufTeil(l, q, mit, heute) {
+  const z = SPANNE[q.get('z')] ? q.get('z') : '90', an = q.has('l') ? q.get('l').split(',').filter(x => LINIEN[x]) : ['traeume', 'luzid'];
+  kurven = Object.keys(LINIEN).filter(x => an.includes(x)).map(m => ({ m, ...T.verlauf(l, m, z === 'alles' ? z : +z, heute) }));
+  return h`<h2>Verlauf</h2><div class="segment spannen" role="group" aria-label="Zeitraum">${Object.entries(SPANNE).map(([k, v]) => h`<button data-tu="mehrzeigen" data-ziel="${mit({ z: k })}" aria-pressed="${z === k}">${v}</button>`)}</div>
+    <div class="reihe" role="group" aria-label="Linien" style="margin-top:12px">${Object.entries(LINIEN).map(([m, [name]]) => h`<button class="chip" data-tu="mehrzeigen" data-ziel="${mit({ l: (an.includes(m) ? an.filter(x => x !== m) : [...an, m]).join(',') || '-' })}" aria-pressed="${an.includes(m)}">${name}</button>`)}</div>
+    ${kurven.length ? h`${kurven.map(kurve)}<p class="klein fussnote">${kurven[0].monatlich ? 'Die Linie zeigt den Durchschnitt je Monat.' : 'Die Linie zeigt den Durchschnitt der letzten 7 Tage' + (+z <= 90 ? ', die Punkte die einzelnen Tage.' : '.')} Streiche über eine Kurve, um Werte abzulesen.</p>` : h`<p class="klein mt">Wähle oben mindestens eine Linie.</p>`}`;
+}
+const KB = 350, KH = 96; // Zeichenfläche einer Kurve
+const kx = (k, n) => n > 1 ? 4 + k * (KB - 8) / (n - 1) : KB / 2;
+function kurve(v, nr) {
+  const [, name, stellen, von = 0, bis] = LINIEN[v.m], p = v.punkte, roh1 = !v.monatlich && p.length <= 90, werte = p.flatMap(x => [x.wert, roh1 ? x.roh : null]).filter(x => x !== null);
+  if (!werte.length) return h`<figure class="kurve"><figcaption><span>${name}</span></figcaption><p class="klein">In diesem Zeitraum fehlt die Angabe.</p></figure>`;
+  const hoch = bis || T.rund(Math.max(...werte)), y = v.y = w => KH - 5 - (w - von) / (hoch - von) * (KH - 12); let d = '', stift = false;
+  p.forEach((x, k) => { if (x.wert === null) stift = false; else { d += `${stift ? 'L' : 'M'}${kx(k, p.length).toFixed(1)} ${y(x.wert).toFixed(1)}${stift ? '' : 'h0'}`; stift = true; } });
+  return h`<figure class="kurve"><figcaption><span>${name}</span><output data-ruhe="${`Ø ${komma(v.schnitt, stellen)}`}">Ø ${komma(v.schnitt, stellen)}</output></figcaption>
+    <svg viewBox="0 0 ${KB} ${KH}" data-kurve="${nr}" role="img" aria-label="${name}, Durchschnitt ${komma(v.schnitt, stellen)}, höchster Wert der Linie ${komma(Math.max(...p.map(x => x.wert ?? 0)), stellen)}"><path class="grund" d="M0 ${KH - 5}H${KB}M0 7H${KB}"/>
+    ${roh1 ? p.map((x, k) => x.roh === null || (!x.roh && von === 0) ? '' : h`<circle cx="${kx(k, p.length).toFixed(1)}" cy="${y(x.roh).toFixed(1)}" r="${p.length > 40 ? 1.8 : 2.6}"/>`) : ''}<path class="linie" d="${d}"/><g class="faden" hidden><path d="M0 0V${KH}"/><circle r="4.5"/></g></svg>
+    <div class="achse klein"><span>${v.monatlich ? monatText(p[0].datum, true) : datumKurz(p[0].datum)}</span><span>Skala ${von} bis ${hoch.toLocaleString('de-DE')}</span><span>${v.monatlich ? monatText(p.at(-1).datum, true) : datumKurz(p.at(-1).datum)}</span></div></figure>`;
+}
+// Ein gemeinsamer Faden durch alle Kurven, darüber steht der Wert.
+function fadenZu(ev) {
+  const svg = ev.type === 'pointerleave' ? null : ev.target.closest?.('[data-kurve]'); if (!svg && !fadenZu.an) return;
+  fadenZu.an = !!svg; const r = svg?.getBoundingClientRect(), anteil = svg && Math.min(1, Math.max(0, ((ev.clientX - r.left) / r.width * KB - 4) / (KB - 8)));
+  for (const s of app.querySelectorAll('[data-kurve]')) {
+    const v = kurven[s.dataset.kurve], f = s.querySelector('.faden'), aus = s.closest('figure').querySelector('output'); if (!v) continue;
+    if (!svg) { f.setAttribute('hidden', ''); aus.textContent = aus.dataset.ruhe; continue; }
+    const k = Math.round(anteil * (v.punkte.length - 1)), p = v.punkte[k], x = kx(k, v.punkte.length); f.removeAttribute('hidden'); f.setAttribute('transform', `translate(${x} 0)`);
+    const c = f.querySelector('circle'); c.setAttribute('cy', p.wert === null ? -99 : v.y(p.wert)); aus.textContent = `${v.monatlich ? monatText(p.datum, true) : datumKurz(p.datum)}: ${p.wert === null ? 'keine Angabe' : komma(p.wert, LINIEN[v.m][2])}`;
+  }
+}
+for (const t of ['pointerdown', 'pointermove']) document.addEventListener(t, fadenZu);
+
 /* ---------- Suche ---------- */
 const leereSuche = () => ({ q: '', z: 'alles', person: '', ort: '', technik: '', luzid: '', n: 30 });
 let sf = leereSuche();
@@ -658,6 +750,7 @@ function gptBlatt(t) {
 
 /* ---------- Aktionen ---------- */
 const A = {
+  kaltag: kalenderTag, nachtblatt: e => nachtBlatt(e.dataset.d),
   bildtipps: () => bildDialog(),
   bildtipp: () => { const k = vorschlag(motiv($('#motivform').dataset.id).name); $('.bilderwahl [data-wert="' + k + '"]')?.click(); },
   zurueck: e => zurueck(e.dataset.weg), weg: e => geh(e.dataset.ziel, true), blattzu: () => blatt.close(), sperren: () => sperre(),
@@ -863,7 +956,7 @@ document.addEventListener('pointerup', ev => { if (ed && ev.target.id === 'steue
 document.addEventListener('click', async ev => {
   const a = ev.target.closest('a[href^="#/"]'), b = ev.target.closest('[data-tu]');
   if (ev.target === blatt) return blatt.close();
-  if (b) { ev.preventDefault(); try { await A[b.dataset.tu]?.(b); } catch (x) { fehlerZeigen(x); } }
+  if (b) { ev.preventDefault(); try { await A[b.dataset.tu]?.(b, ev); } catch (x) { fehlerZeigen(x); } }
   else if (a && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); const y = scrollY, ersetze = 'ersetze' in a.dataset; if (a.getAttribute('href').startsWith('#/traum/')) auswahlIds = kontexte.get(a.closest('[data-kontext]')?.dataset.kontext)?.map(t => t.id) || null; geh(a.getAttribute('href'), ersetze); if (ersetze) scrollTo(0, y); }
 });
 document.addEventListener('submit', async ev => {
